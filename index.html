@@ -1,4 +1,3 @@
-<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
@@ -512,4 +511,299 @@
             const start = audioCtx.currentTime + idx * 0.14;
             gain.gain.setValueAtTime(0.0001, start);
             gain.gain.exponentialRampToValueAtTime(0.09, start + 0.04);
-            gain.gain.exponentialRampToValueAtTime(0.0
+            gain.gain.exponentialRampToValueAtTime(0.0001, start + 1.4);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(start);
+            osc.stop(start + 1.45);
+          });
+        } catch (e) {}
+      }
+
+      soundBtn.addEventListener('click', () => {
+        soundEnabled = !soundEnabled;
+        soundBtn.textContent = soundEnabled ? 'الصوت: تشغيل' : 'الصوت: صامت';
+      });
+
+      // Live Countdown to Oct 17, 2027 20:00:00
+      const weddingTarget = new Date('2027-10-17T20:00:00').getTime();
+      function updateCountdown() {
+        const diff = Math.max(0, weddingTarget - Date.now());
+        const d = Math.floor(diff / (1000 * 60 * 60 * 24));
+        const h = Math.floor((diff / (1000 * 60 * 60)) % 24);
+        const m = Math.floor((diff / (1000 * 60)) % 60);
+        const s = Math.floor((diff / 1000) % 60);
+        document.getElementById('cd-days').textContent = String(d);
+        document.getElementById('cd-hours').textContent = String(h).padStart(2, '0');
+        document.getElementById('cd-mins').textContent = String(m).padStart(2, '0');
+        document.getElementById('cd-secs').textContent = String(s).padStart(2, '0');
+      }
+      updateCountdown();
+      setInterval(updateCountdown, 1000);
+
+      // Interactive 3D Tilt
+      let pointerX = 0, pointerY = 0;
+      function handleTilt(clientX, clientY) {
+        const rect = stage.getBoundingClientRect();
+        const x = (clientX - rect.left) / rect.width;
+        const y = (clientY - rect.top) / rect.height;
+        pointerX = (x - 0.5) * 2;
+        pointerY = (y - 0.5) * 2;
+        tiltWrapper.classList.remove('auto-float');
+        tiltWrapper.style.transform = `rotateX(${(-pointerY * 11).toFixed(1)}deg) rotateY(${(pointerX * 14).toFixed(1)}deg)`;
+      }
+      function resetTilt() {
+        pointerX = 0; pointerY = 0;
+        tiltWrapper.style.transform = '';
+        tiltWrapper.classList.add('auto-float');
+      }
+      stage.addEventListener('mousemove', (e) => handleTilt(e.clientX, e.clientY));
+      stage.addEventListener('mouseleave', resetTilt);
+      stage.addEventListener('touchmove', (e) => {
+        if (e.touches.length > 0) handleTilt(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
+      stage.addEventListener('touchend', resetTilt);
+
+      // ================= THREE.JS WEBGL 3D STARFIELD & 3D FIREWORKS =================
+      let scene, camera, renderer, starPoints;
+      const fwBursts3D = [];
+
+      function initThree() {
+        if (typeof THREE === 'undefined') return;
+        const canvas = document.getElementById('webgl-bg');
+        scene = new THREE.Scene();
+        camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.z = 55;
+
+        renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: !isMobile });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+        renderer.setSize(window.innerWidth, window.innerHeight);
+
+        const starCount = isMobile ? 160 : 340;
+        const geo = new THREE.BufferGeometry();
+        const pos = new Float32Array(starCount * 3);
+        const col = new Float32Array(starCount * 3);
+        for (let i = 0; i < starCount; i++) {
+          pos[i * 3] = (Math.random() - 0.5) * 140;
+          pos[i * 3 + 1] = (Math.random() - 0.5) * 100;
+          pos[i * 3 + 2] = (Math.random() - 0.5) * 80;
+          const isGold = Math.random() > 0.25;
+          col[i * 3] = isGold ? 0.98 : 0.95;
+          col[i * 3 + 1] = isGold ? 0.85 : 0.35;
+          col[i * 3 + 2] = isGold ? 0.45 : 0.55;
+        }
+        geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+        const mat = new THREE.PointsMaterial({ size: 0.9, vertexColors: true, transparent: true, opacity: 0.85 });
+        starPoints = new THREE.Points(geo, mat);
+        scene.add(starPoints);
+      }
+
+      function spawn3DFirework(xOffset) {
+        if (!scene) return;
+        const count = isMobile ? 40 : 75;
+        const geo = new THREE.BufferGeometry();
+        const pos = new Float32Array(count * 3);
+        const vels = [];
+        const cx = xOffset !== undefined ? xOffset : (Math.random() - 0.5) * 55;
+        const cy = 6 + Math.random() * 20;
+        const cz = -12 + Math.random() * 14;
+        for (let i = 0; i < count; i++) {
+          pos[i * 3] = cx; pos[i * 3 + 1] = cy; pos[i * 3 + 2] = cz;
+          const theta = Math.random() * Math.PI * 2;
+          const phi = Math.acos(2 * Math.random() - 1);
+          const spd = 0.25 + Math.random() * 0.45;
+          vels.push({
+            x: spd * Math.sin(phi) * Math.cos(theta),
+            y: spd * Math.sin(phi) * Math.sin(theta),
+            z: spd * Math.cos(phi)
+          });
+        }
+        geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        const isGold = Math.random() > 0.35;
+        const mat = new THREE.PointsMaterial({
+          size: 1.35,
+          color: isGold ? 0xfde68a : 0xfb7185,
+          transparent: true,
+          opacity: 1
+        });
+        const points = new THREE.Points(geo, mat);
+        scene.add(points);
+        fwBursts3D.push({ points, vels, life: 1 });
+      }
+
+      function animateThree() {
+        requestAnimationFrame(animateThree);
+        if (!renderer || !scene || !camera) return;
+        if (starPoints) {
+          starPoints.rotation.y += 0.0008;
+          starPoints.rotation.x += 0.0003;
+        }
+        camera.position.x += (pointerX * 4 - camera.position.x) * 0.05;
+        camera.position.y += (-pointerY * 3 - camera.position.y) * 0.05;
+        camera.lookAt(0, 0, 0);
+
+        for (let i = fwBursts3D.length - 1; i >= 0; i--) {
+          const b = fwBursts3D[i];
+          const arr = b.points.geometry.attributes.position.array;
+          for (let j = 0; j < b.vels.length; j++) {
+            arr[j * 3] += b.vels[j].x;
+            arr[j * 3 + 1] += b.vels[j].y;
+            arr[j * 3 + 2] += b.vels[j].z;
+            b.vels[j].y -= 0.006;
+          }
+          b.points.geometry.attributes.position.needsUpdate = true;
+          b.life -= 0.013;
+          b.points.material.opacity = Math.max(0, b.life);
+          if (b.life <= 0) {
+            scene.remove(b.points);
+            b.points.geometry.dispose();
+            b.points.material.dispose();
+            fwBursts3D.splice(i, 1);
+          }
+        }
+        renderer.render(scene, camera);
+      }
+
+      // ================= INNER CARD CANVAS (BEHIND TEXT) =================
+      const innerCanvas = document.getElementById('inner-fx-canvas');
+      const innerCtx = innerCanvas.getContext('2d');
+      let innerPetals = [], innerRockets = [], innerSparks = [];
+      let skyTimer = null, innerTimer = null;
+
+      function syncInnerCanvas() {
+        const rect = innerCanvas.parentElement.getBoundingClientRect();
+        innerCanvas.width = Math.max(280, Math.floor(rect.width));
+        innerCanvas.height = Math.max(400, Math.floor(rect.height));
+        if (innerPetals.length === 0) {
+          const cnt = isMobile ? 8 : 14;
+          for (let i = 0; i < cnt; i++) {
+            innerPetals.push({
+              x: Math.random() * innerCanvas.width,
+              y: Math.random() * innerCanvas.height,
+              w: Math.random() * 4.5 + 3.5,
+              h: Math.random() * 3 + 2,
+              vx: (Math.random() - 0.5) * 0.4,
+              vy: Math.random() * 0.45 + 0.25,
+              angle: Math.random() * Math.PI * 2,
+              spin: (Math.random() - 0.5) * 0.03,
+              alpha: Math.random() * 0.35 + 0.2
+            });
+          }
+        }
+      }
+
+      function launchInnerFirework() {
+        if (!isOpen) return;
+        const w = innerCanvas.width, h = innerCanvas.height;
+        const xZone = Math.random() > 0.5 ? w * (0.14 + Math.random() * 0.22) : w * (0.64 + Math.random() * 0.22);
+        innerRockets.push({
+          x: xZone, y: h - 10,
+          vx: (Math.random() - 0.5) * 0.6,
+          vy: -(Math.random() * 2.2 + 5.2),
+          targetY: h * (0.12 + Math.random() * 0.22),
+          hue: Math.random() > 0.4 ? 'gold' : 'rose'
+        });
+      }
+
+      function explodeInner(x, y, hue) {
+        const count = isMobile ? 18 : 26;
+        for (let i = 0; i < count; i++) {
+          const angle = (Math.PI * 2 * i) / count;
+          const speed = Math.random() * 2 + 0.8;
+          innerSparks.push({
+            x, y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            r: Math.random() * 1.8 + 0.8,
+            life: 0.85,
+            decay: Math.random() * 0.015 + 0.012,
+            hue
+          });
+        }
+      }
+
+      function drawInnerFx() {
+        innerCtx.clearRect(0, 0, innerCanvas.width, innerCanvas.height);
+        if (isOpen) {
+          for (const pt of innerPetals) {
+            pt.x += pt.vx + Math.sin(pt.angle) * 0.2;
+            pt.y += pt.vy;
+            pt.angle += pt.spin;
+            if (pt.y > innerCanvas.height + 10) { pt.y = -10; pt.x = Math.random() * innerCanvas.width; }
+            innerCtx.save();
+            innerCtx.translate(pt.x, pt.y);
+            innerCtx.rotate(pt.angle);
+            innerCtx.beginPath();
+            innerCtx.ellipse(0, 0, pt.w, pt.h, 0, 0, Math.PI * 2);
+            innerCtx.fillStyle = `rgba(225, 29, 72, ${pt.alpha})`;
+            innerCtx.fill();
+            innerCtx.restore();
+          }
+          for (let i = innerRockets.length - 1; i >= 0; i--) {
+            const r = innerRockets[i];
+            r.x += r.vx; r.y += r.vy; r.vy += 0.09;
+            innerCtx.beginPath(); innerCtx.arc(r.x, r.y, 1.8, 0, Math.PI * 2);
+            innerCtx.fillStyle = 'rgba(252, 246, 186, 0.85)'; innerCtx.fill();
+            if (r.y <= r.targetY || r.vy >= -0.4) { explodeInner(r.x, r.y, r.hue); innerRockets.splice(i, 1); }
+          }
+          for (let i = innerSparks.length - 1; i >= 0; i--) {
+            const s = innerSparks[i];
+            s.x += s.vx; s.y += s.vy; s.vy += 0.035; s.vx *= 0.98; s.life -= s.decay;
+            if (s.life <= 0) { innerSparks.splice(i, 1); continue; }
+            innerCtx.beginPath(); innerCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+            innerCtx.fillStyle = s.hue === 'gold' ? `rgba(252, 230, 138, ${s.life})` : `rgba(251, 113, 133, ${s.life})`;
+            innerCtx.fill();
+          }
+        }
+        requestAnimationFrame(drawInnerFx);
+      }
+
+      function toggleCard() {
+        isOpen = !isOpen;
+        cardScene.classList.toggle('is-open', isOpen);
+        toggleBtn.textContent = isOpen ? 'إغلاق الدعوة' : 'افتح الدعوة';
+
+        if (isOpen) {
+          playLuxuryChime();
+          syncInnerCanvas();
+          spawn3DFirework(-18);
+          setTimeout(() => spawn3DFirework(18), 400);
+          setTimeout(() => spawn3DFirework(0), 850);
+          setTimeout(() => launchInnerFirework(), 900);
+          setTimeout(() => launchInnerFirework(), 1500);
+
+          if (skyTimer) clearInterval(skyTimer);
+          skyTimer = setInterval(() => { if (isOpen) spawn3DFirework(); }, 2200);
+
+          if (innerTimer) clearInterval(innerTimer);
+          innerTimer = setInterval(() => { if (isOpen && innerRockets.length < 3) launchInnerFirework(); }, 1900);
+        } else {
+          if (skyTimer) { clearInterval(skyTimer); skyTimer = null; }
+          if (innerTimer) { clearInterval(innerTimer); innerTimer = null; }
+          innerRockets = []; innerSparks = [];
+        }
+      }
+
+      toggleBtn.addEventListener('click', toggleCard);
+      claspBtn.addEventListener('click', toggleCard);
+      doorL.addEventListener('click', toggleCard);
+      doorR.addEventListener('click', toggleCard);
+
+      window.addEventListener('resize', () => {
+        if (renderer && camera) {
+          camera.aspect = window.innerWidth / window.innerHeight;
+          camera.updateProjectionMatrix();
+          renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+        syncInnerCanvas();
+      });
+
+      initThree();
+      animateThree();
+      syncInnerCanvas();
+      drawInnerFx();
+    })();
+  </script>
+</body>
+</html>
